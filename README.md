@@ -30,7 +30,10 @@ this does.
 - The selection becomes a real highlight annotation, rendered by Evince's
   own engine. Click any highlight to jump back to the chat that produced it.
 - Streaming chat via OpenRouter, Google AI Studio (Gemini), or MiniMax —
-  whichever API key is configured, in that priority order.
+  whichever API key is configured, in that priority order. Or, opt-in, your
+  ChatGPT Plus/Pro subscription through the Codex CLI's login
+  (`codex login`, then `PDF_READER_USE_CHATGPT=1`; unofficial, uses the
+  plan's Codex limits; check it with `.venv/bin/python -m app.llm.codex`).
 - Library of previously opened PDFs (SQLite), with sessions and full
   message history per book.
 - Markdown + KaTeX rendering in assistant replies.
@@ -121,7 +124,8 @@ app/
   reader/view.py        EvView wrapper: load, selection, highlight anchors, click hit-test
   chat/panel.py          Sidebar: anchors, message history (WebKit markdown+KaTeX), composer, LLM streaming thread
   llm/base.py             Shared OpenAI-compatible SSE streaming (text-only)
-  llm/providers.py         Provider selection (OpenRouter > Google > MiniMax)
+  llm/providers.py         Provider selection (ChatGPT opt-in > OpenRouter > Google > MiniMax)
+  llm/codex.py, codex_auth.py  ChatGPT-subscription backend (Responses API + Codex OAuth tokens)
   db/schema.py, db/repo.py  SQLite schema + CRUD (ported from the webapp version)
 ```
 

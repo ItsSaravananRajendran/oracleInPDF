@@ -69,6 +69,14 @@ body.dark .delete:hover { color: #ff6b5a; }
 pre { background: #272822; color: #eee; padding: 8px; border-radius: 6px; overflow-x: auto; }
 body.dark pre { background: #181818; color: #e0e0e0; }
 code { font-family: ui-monospace, monospace; }
+/* KaTeX display math never line-wraps, so a wide equation (\\underbrace
+   chains, \\boxed diagrams, long \\max lines) ran past the ~360px sidebar
+   and its right side was clipped. Give each display block its own
+   horizontal scroller instead of letting it overflow the bubble/page.
+   The small vertical padding keeps sub/superscripts and underbraces from
+   being cut by overflow-y. */
+.katex-display { overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
+.md { overflow-wrap: break-word; min-width: 0; }
 </style></head>
 <body class="LIGHT_PLACEHOLDER"><div id="root"></div>
 <script>
@@ -81,12 +89,14 @@ function initMarkdown() {
         name: "inlineMath", level: "inline",
         start: function(src) { return src.indexOf("$"); },
         tokenizer: function(src) {
+          var disp = /^\\$\\$([\\s\\S]+?)\\$\\$/.exec(src);
+          if (disp) return { type: "inlineMath", raw: disp[0], text: disp[1], display: true };
           var match = /^\\$([^$\\n]+?)\\$/.exec(src);
           if (!match) return undefined;
           return { type: "inlineMath", raw: match[0], text: match[1] };
         },
         renderer: function(token) {
-          try { return katex.renderToString(token.text, { throwOnError: false, displayMode: false }); }
+          try { return katex.renderToString(token.text, { throwOnError: false, displayMode: !!token.display }); }
           catch (e) { return token.text; }
         },
       },
@@ -115,11 +125,17 @@ var PURIFY_OPTS = {
   USE_PROFILES: { html: true, svg: true, mathMl: true },
   ADD_ATTR: ["encoding"],
 };
+// Models often emit \\(...\\) / \\[...\\] math; marked would treat those as
+// escaped brackets and drop the backslash, so normalise to $ / $$ first.
+function normalizeMath(t) {
+  return t.replace(/\\\\\\[([\\s\\S]+?)\\\\\\]/g, function(_, m) { return "\\n$$" + m + "$$\\n"; })
+          .replace(/\\\\\\(([\\s\\S]+?)\\\\\\)/g, function(_, m) { return "$" + m + "$"; });
+}
 function render() {
   document.querySelectorAll('.md').forEach(function(el) {
     if (el.dataset.rendered) return;
     if (!initMarkdown()) return;
-    var raw = marked.parse(el.textContent);
+    var raw = marked.parse(normalizeMath(el.textContent));
     el.innerHTML = window.DOMPurify ? DOMPurify.sanitize(raw, PURIFY_OPTS) : raw;
     el.dataset.rendered = "1";
   });
@@ -288,8 +304,9 @@ class ChatPanel(Gtk.Box):
         provider = providers.active_provider()
         if provider is None:
             self.status_label.set_text(
-                "No LLM API key configured. Set OPENROUTER_API_KEY, "
-                "GOOGLE_AI_STUDIO_API_KEY, or MINIMAX_API_KEY."
+                "No LLM configured. Set OPENROUTER_API_KEY, "
+                "GOOGLE_AI_STUDIO_API_KEY, or MINIMAX_API_KEY — or "
+                "PDF_READER_USE_CHATGPT=1 after `codex login`."
             )
             self.entry.set_sensitive(False)
             send_btn.set_sensitive(False)

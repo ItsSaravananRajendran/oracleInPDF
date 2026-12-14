@@ -39,6 +39,14 @@ OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY")
 GOOGLE_AI_STUDIO_API_KEY = os.environ.get("GOOGLE_AI_STUDIO_API_KEY")
 MINIMAX_API_KEY = os.environ.get("MINIMAX_API_KEY")
 
+# Use the ChatGPT subscription instead of an API key, via the Codex CLI's
+# "Sign in with ChatGPT" login in ~/.codex/auth.json (or $CODEX_HOME).
+# Unofficial and opt-in — see llm/codex_auth.py. Takes priority over the
+# API-key providers when enabled and a login is present.
+USE_CHATGPT = os.environ.get("PDF_READER_USE_CHATGPT", "").lower() in ("1", "true", "yes", "on")
+CHATGPT_MODEL = os.environ.get("PDF_READER_CHATGPT_MODEL", "gpt-6.1-sol")
+CHATGPT_REASONING_EFFORT = os.environ.get("PDF_READER_CHATGPT_REASONING_EFFORT", "medium")
+
 OPENROUTER_MODEL = os.environ.get("OPENROUTER_MODEL", "nvidia/nemotron-3-ultra-550b-a55b")
 GOOGLE_MODEL = os.environ.get("GOOGLE_AI_STUDIO_MODEL", "gemini-3.6-flash")
 MINIMAX_MODEL = os.environ.get("MINIMAX_MODEL", "MiniMax-M3")
@@ -83,6 +91,8 @@ DARK_MODE = DARK_MODE_DEFAULT
 
 
 def active_provider() -> str | None:
+    if USE_CHATGPT and (Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "auth.json").is_file():
+        return "chatgpt"
     if OPENROUTER_API_KEY:
         return "openrouter"
     if GOOGLE_AI_STUDIO_API_KEY:

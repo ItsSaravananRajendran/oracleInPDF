@@ -125,7 +125,8 @@ class LibraryView(Gtk.Box):
         self.pack_start(self.header_box, False, False, 0)
 
         # Search box: while non-empty it replaces the folder/folder-detail
-        # list with a flat list of matching books from every folder.
+        # list with a flat list of matching books (from the open folder, or
+        # from every folder when none is open).
         self.search_entry = Gtk.SearchEntry()
         self.search_entry.set_placeholder_text("Search books…")
         self.search_entry.connect("search-changed", lambda _e: self.refresh())
@@ -160,6 +161,9 @@ class LibraryView(Gtk.Box):
         for child in self.listbox.get_children():
             self.listbox.remove(child)
         self._rebuild_header()
+        self.search_entry.set_placeholder_text(
+            "Search books…" if self._current is None else "Search in this folder…"
+        )
 
         if self.search_entry.get_text().strip():
             self._populate_search_results(self.search_entry.get_text().strip())
@@ -313,8 +317,15 @@ class LibraryView(Gtk.Box):
 
     def _populate_search_results(self, query: str) -> None:
         terms = query.lower().split()
+        # Inside a folder, search only that folder; at the top level, search all.
+        if self._current is None:
+            candidates = repo.list_pdfs()
+        elif self._current[0] == UNFILED:
+            candidates = repo.list_pdfs(include_unfiled=True)
+        else:
+            candidates = repo.list_pdfs(folder_id=self._current[0])
         pdfs = [
-            p for p in repo.list_pdfs()
+            p for p in candidates
             if all(t in f"{p['title'] or ''} {p['source'] or ''}".lower() for t in terms)
         ]
         self.empty_label.set_visible(len(pdfs) == 0)

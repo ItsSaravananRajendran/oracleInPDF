@@ -25,10 +25,19 @@ ZOOM_LEVELS = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0]
 _DARK_CSS = b"""
 window, .background, stack, paned, scrolledwindow, viewport, .view,
 .content-view, .document-page, EvView, list, row, box, grid { background-color: #000000; background-image: none; }
+EvView:selected, .view:selected, .document-page:selected {
+  background-color: #2a4a7a; color: #ffffff; }
 list row { border-bottom: 1px solid #222222; }
 list row:hover { background-color: #111111; }
 entry, searchentry { background-color: #111111; background-image: none; color: #e6e6e6; }
 label { color: #e6e6e6; }
+treeview, treeview.view, filechooser treeview, placessidebar, placessidebar row {
+  background-color: #000000; background-image: none; color: #e6e6e6; }
+treeview.view:selected, treeview:selected, placessidebar row:selected {
+  background-color: #2a4a7a; color: #ffffff; }
+treeview.view:hover { background-color: #111111; }
+treeview header button { background-color: #1a1a1a; color: #e6e6e6; }
+filechooser pathbar button, filechooser .path-bar button { color: #e6e6e6; }
 eventbox, frame, expander, toolbar, headerbar, actionbar, notebook, revealer { background-color: #000000; background-image: none; }
 frame > border { border: none; }
 button, combobox button, togglebutton, spinbutton, spinbutton button {
